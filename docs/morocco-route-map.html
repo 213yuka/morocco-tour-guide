@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モロッコ周遊ツアー ルートマップ</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', 'Hiragino Sans', 'Yu Gothic', sans-serif; background: #1a1a2e; color: #eee; }
+        h1 { text-align: center; padding: 16px; font-size: 1.4rem; background: #16213e; border-bottom: 2px solid #e94560; }
+        #map { width: 100%; height: calc(100vh - 160px); }
+        .legend {
+            display: flex; flex-wrap: wrap; justify-content: center; gap: 12px;
+            padding: 12px 16px; background: #16213e; border-top: 2px solid #e94560;
+        }
+        .legend-item { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+        .legend-color { width: 32px; height: 4px; border-radius: 2px; }
+        .day-label {
+            background: #16213e; color: #fff; border: 2px solid; border-radius: 6px;
+            padding: 2px 8px; font-size: 12px; font-weight: bold; white-space: nowrap;
+        }
+        .leaflet-popup-content-wrapper { border-radius: 8px; }
+        .leaflet-popup-content { font-size: 14px; line-height: 1.6; }
+        .popup-title { font-weight: bold; font-size: 15px; margin-bottom: 4px; }
+        .popup-day { color: #e94560; font-weight: bold; font-size: 12px; }
+        .popup-desc { color: #555; font-size: 13px; margin-top: 4px; }
+    </style>
+</head>
+<body>
+    <h1>🇲🇦 6泊7日 モロッコ周遊ツアー ルートマップ</h1>
+    <div id="map"></div>
+    <div class="legend">
+        <div class="legend-item"><div class="legend-color" style="background:#e74c3c"></div>1日目</div>
+        <div class="legend-item"><div class="legend-color" style="background:#e67e22"></div>2日目</div>
+        <div class="legend-item"><div class="legend-color" style="background:#f1c40f"></div>3日目</div>
+        <div class="legend-item"><div class="legend-color" style="background:#2ecc71"></div>4日目</div>
+        <div class="legend-item"><div class="legend-color" style="background:#3498db"></div>5日目</div>
+        <div class="legend-item"><div class="legend-color" style="background:#9b59b6"></div>7日目</div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const map = L.map('map', { zoomControl: true }).setView([32.5, -5.5], 6);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+            maxZoom: 18
+        }).addTo(map);
+
+        // --- 観光地データ ---
+        const spots = [
+            // 1日目
+            { name: "カサブランカ", sub: "Casablanca", lat: 33.5731, lng: -7.5898, day: 1,
+              desc: "モロッコ最大の商業都市。ハッサン2世モスクが最大のランドマーク。ツアーの発着地。" },
+            { name: "シャウエン", sub: "Chefchaouen", lat: 35.1688, lng: -5.2636, day: 1,
+              desc: "「青い街」。旧市街全体が鮮やかな青色で塗られ、世界中のフォトグラファーを魅了する。", stay: true },
+            // 2日目
+            { name: "ウェザーン", sub: "Ouezzane", lat: 34.7967, lng: -5.5786, day: 2,
+              desc: "シャウエンからフェズへの中継地点。昼食休憩。", minor: true },
+            { name: "フェズ", sub: "Fez", lat: 34.0181, lng: -5.0078, day: 2,
+              desc: "世界最大の車両進入禁止区域・フェズ旧市街は世界遺産。約9,000本の路地が入り組む「迷宮都市」。", stay: true },
+            // 3日目
+            { name: "イフレン", sub: "Ifrane", lat: 33.5228, lng: -5.1100, day: 3,
+              desc: "「モロッコのスイス」と呼ばれる高原リゾート。赤い屋根のヨーロッパ風建築が特徴的。", minor: true },
+            { name: "ミデルト", sub: "Midelt", lat: 32.6802, lng: -4.7340, day: 3,
+              desc: "「りんごの首都」。標高約1,500mのアトラス山脈中部の中継地点。", minor: true },
+            { name: "エルラシディア", sub: "Errachidia", lat: 31.9314, lng: -4.4267, day: 3,
+              desc: "ズィズ峡谷を抜けた先のオアシスの街。サハラ砂漠への入口。", minor: true },
+            { name: "メルズーガ", sub: "Merzouga", lat: 31.0801, lng: -4.0134, day: 3,
+              desc: "サハラ砂漠の玄関口。レルグ・シェビ砂丘（最大高さ150m）でラクダトレッキング＆絶景の日の出・日の入り。", stay: true },
+            // 4日目
+            { name: "トドラ峡谷", sub: "Todra Gorge", lat: 31.5894, lng: -5.5961, day: 4,
+              desc: "高さ約300mの断崖が両側から迫る壮大な峡谷。最狭部は幅わずか10m。ロッククライミングの名所。" },
+            { name: "ダデス峡谷", sub: "Dades Gorge", lat: 31.4474, lng: -5.9618, day: 4,
+              desc: "「サルの手」と呼ばれるユニークな奇岩群が有名。ヘアピンカーブの連続する山道も見どころ。", minor: true },
+            { name: "エル・ケラア・ムグナ", sub: "El Kelaa M'Gouna", lat: 31.2475, lng: -6.1275, day: 4,
+              desc: "「バラの谷」。毎年5月にバラ祭り開催。ローズオイル・ローズウォーターが名産。", minor: true },
+            { name: "スコーラ", sub: "Skoura", lat: 31.0628, lng: -6.5565, day: 4,
+              desc: "ナツメヤシのオアシス。17世紀建造の「アムリディルのカスバ」は旧50DH紙幣の裏面に描かれた。", minor: true },
+            { name: "ワルザザード", sub: "Ouarzazate", lat: 30.9178, lng: -6.8936, day: 4,
+              desc: "「サハラへの扉」。アトラス映画スタジオ（グラディエーター等のロケ地）とタウリルトのカスバが見どころ。", stay: true },
+            // 5日目
+            { name: "アイト・ベン・ハッドゥ", sub: "Aït Ben Haddou", lat: 31.0470, lng: -7.1298, day: 5,
+              desc: "【世界遺産】日干し煉瓦の城塞建築。アラビアのロレンス、グラディエーター、ゲーム・オブ・スローンズ等20本以上の映画ロケ地。" },
+            { name: "ティシカ峠", sub: "Tizi n'Tichka", lat: 31.2935, lng: -7.3861, day: 5,
+              desc: "標高2,260mのアトラス山脈越え。急カーブが連続する壮大な山岳ドライブルート。", minor: true },
+            { name: "マラケシュ", sub: "Marrakech", lat: 31.6295, lng: -7.9811, day: 5,
+              desc: "「赤い街」「南の真珠」。ジャマ・エル・フナ広場（無形文化遺産）、巨大スーク、マジョレル庭園が見どころ。5・6日目に2連泊。", stay: true },
+        ];
+
+        // --- 日ごとのルート ---
+        const dayColors = {
+            1: '#e74c3c', 2: '#e67e22', 3: '#f1c40f',
+            4: '#2ecc71', 5: '#3498db', 7: '#9b59b6'
+        };
+
+        const routes = {
+            1: ["カサブランカ", "シャウエン"],
+            2: ["シャウエン", "ウェザーン", "フェズ"],
+            3: ["フェズ", "イフレン", "ミデルト", "エルラシディア", "メルズーガ"],
+            4: ["メルズーガ", "トドラ峡谷", "ダデス峡谷", "エル・ケラア・ムグナ", "スコーラ", "ワルザザード"],
+            5: ["ワルザザード", "アイト・ベン・ハッドゥ", "ティシカ峠", "マラケシュ"],
+            7: ["マラケシュ", "カサブランカ"]
+        };
+
+        // --- マーカーアイコン ---
+        function createIcon(day, isStay, isMinor) {
+            const color = dayColors[day] || '#888';
+            const size = isMinor ? 8 : (isStay ? 14 : 11);
+            const border = isStay ? `3px solid #fff` : `2px solid ${color}`;
+            const bg = isMinor ? '#fff' : color;
+            return L.divIcon({
+                className: '',
+                html: `<div style="
+                    width:${size*2}px; height:${size*2}px; border-radius:50%;
+                    background:${bg}; border:${border};
+                    box-shadow: 0 2px 6px rgba(0,0,0,0.4);
+                "></div>`,
+                iconSize: [size*2, size*2],
+                iconAnchor: [size, size],
+                popupAnchor: [0, -size]
+            });
+        }
+
+        // --- ルート描画 ---
+        Object.entries(routes).forEach(([day, names]) => {
+            const coords = names.map(n => {
+                const s = spots.find(sp => sp.name === n);
+                return [s.lat, s.lng];
+            });
+            L.polyline(coords, {
+                color: dayColors[day],
+                weight: 4,
+                opacity: 0.85,
+                dashArray: day === '7' ? '8 8' : null
+            }).addTo(map);
+
+            // 日ラベル（ルートの中間点）
+            const mid = Math.floor(coords.length / 2);
+            const midLat = (coords[mid][0] + coords[Math.max(0,mid-1)][0]) / 2;
+            const midLng = (coords[mid][1] + coords[Math.max(0,mid-1)][1]) / 2;
+            L.marker([midLat, midLng], {
+                icon: L.divIcon({
+                    className: '',
+                    html: `<div class="day-label" style="border-color:${dayColors[day]};color:${dayColors[day]}">${day}日目</div>`,
+                    iconSize: [50, 20],
+                    iconAnchor: [25, 10]
+                }),
+                interactive: false
+            }).addTo(map);
+        });
+
+        // --- マーカー配置 ---
+        spots.forEach(spot => {
+            const marker = L.marker([spot.lat, spot.lng], {
+                icon: createIcon(spot.day, spot.stay, spot.minor),
+                zIndexOffset: spot.stay ? 1000 : (spot.minor ? 0 : 500)
+            }).addTo(map);
+
+            const stayBadge = spot.stay ? '<span style="background:#e94560;color:#fff;padding:1px 6px;border-radius:3px;font-size:11px;margin-left:4px;">宿泊</span>' : '';
+            marker.bindPopup(`
+                <div class="popup-day">${spot.day}日目</div>
+                <div class="popup-title">${spot.name} ${stayBadge}<br><span style="font-size:12px;color:#888;">${spot.sub}</span></div>
+                <div class="popup-desc">${spot.desc}</div>
+            `, { maxWidth: 280 });
+        });
+
+        // --- 地図範囲を自動調整 ---
+        const allCoords = spots.map(s => [s.lat, s.lng]);
+        map.fitBounds(allCoords, { padding: [40, 40] });
+    </script>
+</body>
+</html>
